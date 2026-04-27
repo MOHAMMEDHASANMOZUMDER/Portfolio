@@ -1,5 +1,6 @@
 /**
  * FieldPulse — Express Server Entry Point
+ * Works both locally (node index.js) and on Vercel (serverless export)
  */
 const express = require('express');
 const cors = require('cors');
@@ -10,69 +11,83 @@ const { init: initDb } = require('./db/database');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Initialize database then start server
-(async () => {
-  try {
+// Track if DB is initialized (for serverless cold starts)
+let dbInitialized = false;
+async function ensureDb() {
+  if (!dbInitialized) {
     await initDb();
+    dbInitialized = true;
+  }
+}
+
+// Middleware
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Ensure DB is ready before handling any request
+app.use(async (req, res, next) => {
+  try {
+    await ensureDb();
+    next();
   } catch (err) {
-    console.error('Failed to initialize database:', err);
-    process.exit(1);
+    console.error('Database init error:', err);
+    res.status(500).json({ error: 'Database connection failed' });
   }
+});
 
-  // Middleware
-  app.use(cors());
-  app.use(express.json({ limit: '50mb' })); // Large limit for base64 photos
-  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-
-  // Serve static frontend
+// Serve static frontend (local dev only — Vercel serves from public/ directly)
+if (!process.env.VERCEL) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
+}
 
-  // Create uploads directory
-  const uploadsDir = path.join(__dirname, 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
+// API Routes
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/submissions', require('./routes/submissions'));
+app.use('/api/photos', require('./routes/photos'));
+app.use('/api/signatures', require('./routes/signatures'));
+app.use('/api/routes', require('./routes/routes'));
+app.use('/api/sync', require('./routes/sync'));
 
-  // API Routes
-  app.use('/api/auth', require('./routes/auth'));
-  app.use('/api/submissions', require('./routes/submissions'));
-  app.use('/api/photos', require('./routes/photos'));
-  app.use('/api/signatures', require('./routes/signatures'));
-  app.use('/api/routes', require('./routes/routes'));
-  app.use('/api/sync', require('./routes/sync'));
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: Date.now(), version: '1.0.0' });
+});
 
-  // Health check
-  app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: Date.now(), version: '1.0.0' });
-  });
-
-  // SPA fallback — serve index.html for any non-API, non-static route
+// SPA fallback (local dev only)
+if (!process.env.VERCEL) {
   app.get('*', (req, res) => {
     if (!req.path.startsWith('/api/')) {
       res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
     }
   });
+}
 
-  // Error handler
-  app.use((err, req, res, next) => {
-    console.error('Server error:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  });
+// Error handler
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
 
-  // Start
-  app.listen(PORT, () => {
-    console.log(`
+// Local development: start listening
+if (!process.env.VERCEL) {
+  ensureDb().then(() => {
+    app.listen(PORT, () => {
+      console.log(`
 ╔══════════════════════════════════════════╗
 ║                                          ║
 ║   ⚡ FieldPulse Server                   ║
 ║   Running on http://localhost:${PORT}       ║
 ║   Database: Neon PostgreSQL              ║
 ║                                          ║
-║   API:      /api/*                       ║
-║   Frontend: http://localhost:${PORT}       ║
-║                                          ║
 ╚══════════════════════════════════════════╝
-    `);
+      `);
+    });
+  }).catch(err => {
+    console.error('Failed to start:', err);
+    process.exit(1);
   });
-})();
+}
 
+// Export for Vercel serverless
+module.exports = app;

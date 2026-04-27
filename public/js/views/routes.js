@@ -3,6 +3,16 @@
  */
 const RoutesView = {
   activeRoute: null,
+
+  _themeColor(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  },
+
+  _themeRgba(rgbVar, alpha, fallbackRgb) {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(rgbVar).trim() || fallbackRgb;
+    return `rgba(${raw}, ${alpha})`;
+  },
   watchCallbackId: null,
 
   async render() {
@@ -186,10 +196,10 @@ const RoutesView = {
     canvas.width = canvas.offsetWidth * dpr;
     canvas.height = 300 * dpr;
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = '#15202b';
+    ctx.fillStyle = this._themeColor('--bg-input', '#0f1726');
     ctx.fillRect(0, 0, canvas.offsetWidth, 300);
     // Draw grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.strokeStyle = this._themeColor('--border-subtle', 'rgba(148,163,184,0.12)');
     ctx.lineWidth = 1;
     for (let x = 0; x < canvas.offsetWidth; x += 30) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 300); ctx.stroke();
@@ -197,7 +207,7 @@ const RoutesView = {
     for (let y = 0; y < 300; y += 30) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.offsetWidth, y); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fillStyle = this._themeColor('--text-secondary', '#a9b6c9');
     ctx.font = '13px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Start tracking to see your route here', canvas.offsetWidth / 2, 155);
@@ -234,11 +244,11 @@ const RoutesView = {
     ctx.scale(dpr, dpr);
 
     // Background
-    ctx.fillStyle = '#15202b';
+    ctx.fillStyle = this._themeColor('--bg-input', '#0f1726');
     ctx.fillRect(0, 0, w, h);
 
     // Grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.strokeStyle = this._themeColor('--border-subtle', 'rgba(148,163,184,0.12)');
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
@@ -265,11 +275,11 @@ const RoutesView = {
     for (let i = 1; i < projected.length; i++) {
       ctx.lineTo(projected[i].x, projected[i].y);
     }
-    ctx.strokeStyle = '#5b9cf5';
+    ctx.strokeStyle = this._themeColor('--accent-primary', '#3b82f6');
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(91,156,245,0.4)';
+    ctx.shadowColor = this._themeRgba('--accent-primary-rgb', 0.32, '59, 130, 246');
     ctx.shadowBlur = 8;
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -277,14 +287,14 @@ const RoutesView = {
     // Start dot
     ctx.beginPath();
     ctx.arc(projected[0].x, projected[0].y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#2dd4a8';
+    ctx.fillStyle = this._themeColor('--accent-success', '#14b8a6');
     ctx.fill();
 
     // End dot
     const last = projected[projected.length - 1];
     ctx.beginPath();
     ctx.arc(last.x, last.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#e8a838';
+    ctx.fillStyle = this._themeColor('--accent-warning', '#f59e0b');
     ctx.fill();
   }
 };

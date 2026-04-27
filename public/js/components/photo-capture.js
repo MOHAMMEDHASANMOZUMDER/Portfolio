@@ -16,7 +16,7 @@ const PhotoCapture = {
             <button class="toast-close" id="photoCancelBtn">&times;</button>
           </div>
           <div class="modal-body" style="padding:0;">
-            <video id="cameraPreview" autoplay playsinline style="width:100%;display:block;background:#000;min-height:300px;"></video>
+            <video id="cameraPreview" autoplay playsinline style="width:100%;display:block;background:var(--bg-input);min-height:300px;"></video>
             <canvas id="captureCanvas" style="display:none;"></canvas>
             <div id="photoResult" style="display:none;">
               <img id="photoPreview" style="width:100%;display:block;" alt="captured photo">

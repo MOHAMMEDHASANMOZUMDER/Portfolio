@@ -13,7 +13,7 @@
 /* --- Sidebar Navigation --- */
 .sidebar {
   width: var(--sidebar-width);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, rgba(17, 26, 43, 0.98), rgba(11, 18, 32, 0.98));
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -42,7 +42,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(var(--accent-primary-rgb), 0.3);
+  box-shadow: 0 8px 20px rgba(var(--accent-primary-rgb), 0.22);
 }
 
 .sidebar-logo svg {
@@ -249,11 +249,11 @@
   justify-content: space-between;
   padding: var(--space-lg) var(--space-xl);
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-deep);
+  background: rgba(11, 18, 32, 0.82);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
   gap: var(--space-md);
 }
 
@@ -451,7 +451,10 @@
   justify-content: center;
   padding: var(--space-3xl);
   position: relative;
-  background: var(--bg-surface);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.18), transparent 28%),
+    radial-gradient(circle at 78% 72%, rgba(20, 184, 166, 0.12), transparent 26%),
+    linear-gradient(180deg, rgba(17, 26, 43, 0.98), rgba(11, 18, 32, 0.98));
   overflow: hidden;
 }
 
@@ -459,10 +462,10 @@
   content: '';
   position: absolute;
   inset: 0;
-  opacity: 0.05;
+  opacity: 0.08;
   background-image:
-    repeating-radial-gradient(ellipse at 30% 40%, transparent, transparent 50px, rgba(232,168,56,0.5) 50px, rgba(232,168,56,0.5) 51px, transparent 51px, transparent 100px),
-    repeating-radial-gradient(ellipse at 70% 60%, transparent, transparent 40px, rgba(91,156,245,0.4) 40px, rgba(91,156,245,0.4) 41px, transparent 41px, transparent 80px);
+    repeating-radial-gradient(ellipse at 30% 40%, transparent, transparent 50px, rgba(59,130,246,0.45) 50px, rgba(59,130,246,0.45) 51px, transparent 51px, transparent 100px),
+    repeating-radial-gradient(ellipse at 70% 60%, transparent, transparent 40px, rgba(20,184,166,0.28) 40px, rgba(20,184,166,0.28) 41px, transparent 41px, transparent 80px);
 }
 
 .login-branding-content {
@@ -484,6 +487,12 @@
   width: 100%;
   max-width: 380px;
   animation: fadeInUp var(--duration-slow) var(--ease-out);
+  padding: var(--space-xl);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
 }
 
 .login-form-title {
@@ -506,12 +515,12 @@
   gap: var(--space-md);
   width: 100%;
   padding: 12px 20px;
-  background: #ffffff;
-  color: #3c4043;
+  background: rgba(15, 23, 38, 0.9);
+  color: var(--text-primary);
   font-family: var(--font-family);
   font-size: var(--text-sm);
   font-weight: 500;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-out);
@@ -519,12 +528,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 .btn-google:hover {
-  background: #f7f8f8;
-  box-shadow: 0 1px 3px rgba(60,64,67,0.15);
-  border-color: #c4c7c5;
+  background: rgba(23, 34, 56, 0.94);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-strong);
 }
 .btn-google:active {
-  background: #e8eaed;
+  background: rgba(29, 42, 67, 0.96);
 }
 .btn-google svg {
   flex-shrink: 0;
@@ -633,7 +642,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(2, 6, 23, 0.62);
   z-index: calc(var(--z-sticky) - 1);
 }
 

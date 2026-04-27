@@ -10,6 +10,11 @@ const SignaturePad = {
   isEmpty: true,
   container: null,
 
+  _themeColor(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  },
+
   init(containerId) {
     this.container = document.getElementById(containerId);
     if (!this.container) return;
@@ -31,7 +36,7 @@ const SignaturePad = {
     this.ctx.scale(dpr, dpr);
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
-    this.ctx.strokeStyle = '#e8ecf1';
+    this.ctx.strokeStyle = this._themeColor('--text-primary', '#eef2f7');
     this.ctx.lineWidth = 2.5;
   },
 
