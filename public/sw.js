@@ -1,7 +1,7 @@
 /**
  * Service Worker — Cache-first for app shell, network-first for API
  */
-const CACHE_NAME = 'fieldpulse-v2';
+const CACHE_NAME = 'fieldpulse-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   '/css/components.css',
   '/css/components-ext.css',
   '/css/layout.css',
+  '/css/auth.css',
   '/js/utils/uuid.js',
   '/js/utils/gps.js',
   '/js/db.js',

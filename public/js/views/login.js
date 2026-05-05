@@ -1,7 +1,8 @@
 /**
- * Login View — Real-world authentication
+ * Login View — Premium authentication UI
  * Supports: Email registration, Email login, Google OAuth,
- *           Email verification, Forgot/Reset password
+ *           Email verification, Forgot/Reset password,
+ *           Password visibility toggle, Password strength meter
  */
 const LoginView = {
   isRegister: false,
@@ -59,8 +60,85 @@ const LoginView = {
       this.showPanel('authPanel');
     });
 
+    // Password visibility toggle
+    const passwordToggle = document.getElementById('passwordToggle');
+    if (passwordToggle) {
+      passwordToggle.addEventListener('click', () => this.togglePasswordVisibility());
+    }
+
+    // Password strength meter
+    const passwordInput = document.getElementById('authPassword');
+    if (passwordInput) {
+      passwordInput.addEventListener('input', () => this.updatePasswordStrength());
+    }
+
     // Check URL for verification result or reset token
     this.checkUrlParams();
+  },
+
+  /**
+   * Toggle password visibility
+   */
+  togglePasswordVisibility() {
+    const input = document.getElementById('authPassword');
+    const toggle = document.getElementById('passwordToggle');
+    if (!input || !toggle) return;
+
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+
+    // Update icon
+    toggle.innerHTML = isPassword
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  },
+
+  /**
+   * Update password strength meter
+   */
+  updatePasswordStrength() {
+    if (!this.isRegister) return;
+
+    const password = document.getElementById('authPassword').value;
+    const strengthEl = document.getElementById('passwordStrength');
+    const textEl = document.getElementById('strengthText');
+    const segments = [
+      document.getElementById('strengthSeg1'),
+      document.getElementById('strengthSeg2'),
+      document.getElementById('strengthSeg3'),
+      document.getElementById('strengthSeg4'),
+    ];
+
+    if (!strengthEl) return;
+
+    if (!password) {
+      strengthEl.style.display = 'none';
+      return;
+    }
+
+    strengthEl.style.display = '';
+
+    // Calculate strength
+    let score = 0;
+    if (password.length >= 6) score++;
+    if (password.length >= 10) score++;
+    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+    if (/[0-9]/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
+
+    const level = score <= 1 ? 'weak' : score <= 2 ? 'fair' : score <= 3 ? 'good' : 'strong';
+    const labels = { weak: 'Weak password', fair: 'Fair password', good: 'Good password', strong: 'Strong password' };
+    const activeCount = score <= 1 ? 1 : score <= 2 ? 2 : score <= 3 ? 3 : 4;
+
+    segments.forEach((seg, i) => {
+      seg.className = 'password-strength-segment';
+      if (i < activeCount) {
+        seg.classList.add('active', level);
+      }
+    });
+
+    textEl.textContent = labels[level];
+    textEl.className = 'password-strength-text ' + level;
   },
 
   /**
@@ -107,6 +185,25 @@ const LoginView = {
     document.getElementById('authToggleText').textContent = this.isRegister ? 'Already have an account?' : "Don't have an account?";
     document.getElementById('authToggleLink').textContent = this.isRegister ? 'Sign in' : 'Create one';
     document.getElementById('forgotPasswordLink').style.display = this.isRegister ? 'none' : '';
+
+    // Confirm password field visibility
+    const confirmField = document.getElementById('confirmPasswordField');
+    if (confirmField) confirmField.style.display = this.isRegister ? '' : 'none';
+
+    // Password strength meter visibility
+    const strengthEl = document.getElementById('passwordStrength');
+    if (strengthEl) {
+      strengthEl.style.display = this.isRegister && document.getElementById('authPassword').value ? '' : 'none';
+    }
+
+    // Terms of service visibility
+    const termsEl = document.getElementById('authTerms');
+    if (termsEl) termsEl.style.display = this.isRegister ? '' : 'none';
+
+    // Clear confirm password when switching modes
+    const confirmInput = document.getElementById('authConfirmPassword');
+    if (confirmInput) confirmInput.value = '';
+
     this.clearMessages();
   },
 
@@ -146,6 +243,26 @@ const LoginView = {
       return;
     }
 
+    // Confirm password validation during registration
+    if (this.isRegister) {
+      const confirmPassword = document.getElementById('authConfirmPassword').value;
+      if (!confirmPassword) {
+        errorEl.textContent = 'Please confirm your password';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (password !== confirmPassword) {
+        errorEl.textContent = 'Passwords do not match';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (password.length < 6) {
+        errorEl.textContent = 'Password must be at least 6 characters';
+        errorEl.style.display = 'block';
+        return;
+      }
+    }
+
     btn.classList.add('btn-loading');
 
     try {
@@ -161,18 +278,20 @@ const LoginView = {
       // Check if server returned actual JSON (not Vercel SPA HTML fallback)
       const contentType = res.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        // Server API not available — use local fallback
-        this._localAuthFallback(email, password, name);
+        errorEl.textContent = 'Server is unavailable. Please check your connection and try again.';
+        errorEl.style.display = 'block';
         return;
       }
 
       const data = await res.json();
 
       if (data.requiresVerification) {
-        // Registration success — show verification panel
-        this.pendingEmail = email;
+        // Show verification panel — works for both registration and unverified login
+        this.pendingEmail = data.email || email;
         document.getElementById('verificationEmail').textContent =
-          `We've sent a verification link to ${email}`;
+          this.isRegister
+            ? `We've sent a verification link to ${email}`
+            : `Your email is not verified yet. Check ${data.email || email} for the verification link.`;
         this.showPanel('verificationPanel');
         return;
       }
@@ -186,13 +305,8 @@ const LoginView = {
       localStorage.setItem('fp_user', JSON.stringify(data.user));
       App.onAuthSuccess(data.user);
     } catch (err) {
-      // Network error — try local fallback
-      try {
-        this._localAuthFallback(email, password, name);
-      } catch (localErr) {
-        errorEl.textContent = localErr.message || err.message || 'Network error. Please try again.';
-        errorEl.style.display = 'block';
-      }
+      errorEl.textContent = err.message || 'Network error. Please try again.';
+      errorEl.style.display = 'block';
     } finally {
       btn.classList.remove('btn-loading');
     }
@@ -204,8 +318,7 @@ const LoginView = {
   initGoogleSignIn() {
     // Check if Google SDK is loaded
     if (typeof google === 'undefined' || !google.accounts) {
-      // Try a popup-based approach without the SDK
-      this.googlePopupFallback();
+      Toast.warning('Google Sign-In', 'Google Identity Services did not load. Check the authorized origin and network access.');
       return;
     }
 
@@ -222,23 +335,6 @@ const LoginView = {
     }
 
     google.accounts.id.prompt();
-  },
-
-  googlePopupFallback() {
-    if (!window.GOOGLE_CLIENT_ID) {
-      Toast.warning('Google Sign-In', 'Google Sign-In requires a Google Client ID to be configured.');
-      return;
-    }
-
-    // Open Google OAuth consent screen in a popup
-    const redirectUri = encodeURIComponent(window.location.origin + '/api/auth/google/callback');
-    const scope = encodeURIComponent('openid email profile');
-    const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${window.GOOGLE_CLIENT_ID}&response_type=id_token&redirect_uri=${redirectUri}&scope=${scope}&nonce=${Date.now()}`;
-
-    const popup = window.open(url, 'googleSignIn', 'width=500,height=600');
-    if (!popup) {
-      Toast.error('Popup Blocked', 'Please allow popups for Google Sign-In');
-    }
   },
 
   async handleGoogleCallback(response) {
@@ -412,46 +508,4 @@ const LoginView = {
     }
   },
 
-  // ─────────────────────────────────────────
-  // Offline / no-backend fallback
-  // ─────────────────────────────────────────
-  _localAuthFallback(email, password, name) {
-    const accounts = JSON.parse(localStorage.getItem('fp_local_accounts') || '{}');
-
-    if (this.isRegister) {
-      if (accounts[email]) {
-        throw new Error('An account with this email already exists');
-      }
-      const user = {
-        id: 'local-' + Date.now(),
-        email,
-        name: name || email.split('@')[0],
-        role: 'technician',
-        auth_provider: 'local',
-      };
-      accounts[email] = { password, user };
-      localStorage.setItem('fp_local_accounts', JSON.stringify(accounts));
-      localStorage.setItem('fp_user', JSON.stringify(user));
-      App.onAuthSuccess(user);
-      Toast.success('Account Created', 'Signed up in offline mode');
-    } else {
-      const entry = accounts[email];
-      if (entry && entry.password === password) {
-        localStorage.setItem('fp_user', JSON.stringify(entry.user));
-        App.onAuthSuccess(entry.user);
-        Toast.info('Offline Mode', 'Signed in with local credentials');
-        return;
-      }
-      const cachedUser = localStorage.getItem('fp_user');
-      if (cachedUser) {
-        const parsed = JSON.parse(cachedUser);
-        if (parsed.email === email) {
-          App.onAuthSuccess(parsed);
-          Toast.info('Offline Mode', 'Signed in with cached credentials');
-          return;
-        }
-      }
-      throw new Error('Invalid email or password');
-    }
-  },
 };

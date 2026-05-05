@@ -7,6 +7,9 @@ const App = {
       // Initialize database
       await DB.init();
 
+      // Load runtime config for Vercel and local deployments
+      await this.loadRuntimeConfig();
+
       // Initialize components
       Toast.init();
       ConnectionIndicator.init();
@@ -64,6 +67,23 @@ const App = {
   showLogin() {
     document.getElementById('loginPage').style.display = '';
     document.getElementById('appShell').style.display = 'none';
+  },
+
+  async loadRuntimeConfig() {
+    try {
+      const response = await fetch('/api/config');
+      if (!response.ok) return;
+
+      const config = await response.json();
+      window.APP_CONFIG = config;
+      window.GOOGLE_CLIENT_ID = config.googleClientId || '';
+      window.APP_URL = config.appUrl || window.location.origin;
+    } catch (err) {
+      console.warn('Runtime config unavailable:', err);
+      window.APP_CONFIG = window.APP_CONFIG || {};
+      window.GOOGLE_CLIENT_ID = window.GOOGLE_CLIENT_ID || '';
+      window.APP_URL = window.APP_URL || window.location.origin;
+    }
   },
 
   onAuthSuccess(user) {

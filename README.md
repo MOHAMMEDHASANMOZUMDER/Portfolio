@@ -126,3 +126,21 @@ npm install
 node index.js
 # Open http://localhost:3000
 ```
+
+## Vercel Setup
+
+1. Create a Vercel project from this repository and keep `public/` as the static app root.
+2. Set these environment variables in Vercel:
+    - `DATABASE_URL`
+    - `JWT_SECRET`
+    - `APP_URL` = your deployed app URL, for example `https://your-project.vercel.app`
+    - `GOOGLE_CLIENT_ID`
+    - `EMAIL_USER`
+    - `EMAIL_PASS`
+3. In Google Cloud Console, add your Vercel domain to the authorized JavaScript origins.
+4. For local development, also add `http://localhost:3000` to the Google OAuth origins and use the same env vars in a local `.env` file.
+5. Keep the browser-side Google setup to the client ID only; the app reads it from `/api/config`.
+
+The frontend reads the Google client ID from `/api/config`, so you do not need to hardcode it into the static files.
+
+For local development, copy [server/.env.example](server/.env.example) to [server/.env](server/.env) and fill in the values you want to override.
