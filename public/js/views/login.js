@@ -316,50 +316,69 @@ const LoginView = {
   // Google OAuth
   // ─────────────────────────────────────────
   _googleInitialized: false,
+  _googleSDKLoaded: false,
 
-  initGoogleSignIn() {
-    // Check if Google SDK is loaded
-    if (typeof google === 'undefined' || !google.accounts) {
-      Toast.warning('Google Sign-In', 'Google Identity Services did not load. Check your network connection.');
-      return;
-    }
+  /**
+   * Load the Google Identity Services SDK dynamically (not in <head>)
+   * to prevent FedCM auto-triggering on page load
+   */
+  _loadGoogleSDK() {
+    return new Promise((resolve, reject) => {
+      if (this._googleSDKLoaded) { resolve(); return; }
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.onload = () => { this._googleSDKLoaded = true; resolve(); };
+      script.onerror = () => reject(new Error('Failed to load Google SDK'));
+      document.head.appendChild(script);
+    });
+  },
 
+  async initGoogleSignIn() {
     // If client_id is not configured, show a message
     if (!window.GOOGLE_CLIENT_ID) {
       Toast.warning('Google Sign-In', 'Google Client ID not configured. Set GOOGLE_CLIENT_ID in your environment.');
       return;
     }
 
-    // Only initialize once to avoid "called multiple times" warning
+    // Load SDK dynamically on first click
+    try {
+      await this._loadGoogleSDK();
+    } catch (err) {
+      Toast.warning('Google Sign-In', 'Failed to load Google SDK. Check your network connection.');
+      return;
+    }
+
+    if (typeof google === 'undefined' || !google.accounts) {
+      Toast.warning('Google Sign-In', 'Google SDK failed to initialize.');
+      return;
+    }
+
+    // Initialize once
     if (!this._googleInitialized) {
       google.accounts.id.initialize({
         client_id: window.GOOGLE_CLIENT_ID,
         callback: (response) => this.handleGoogleCallback(response),
         auto_select: false,
-        use_fedcm_for_prompt: false, // Disable FedCM — avoids 403 on localhost
+        use_fedcm_for_prompt: false,
       });
       this._googleInitialized = true;
     }
 
-    // Use prompt() to show the Google popup
+    // Show the One Tap prompt
     google.accounts.id.prompt((notification) => {
-      // If prompt was dismissed or not displayed, try rendering a button popup
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        // Fallback: render an invisible button and click it programmatically
+        // Fallback: render a real Google button the user can click
         const container = document.getElementById('googleBtnFallback');
         if (container) {
+          container.style.cssText = 'position:relative;opacity:1;pointer-events:auto;height:auto;overflow:visible;margin-top:8px;';
           container.innerHTML = '';
           google.accounts.id.renderButton(container, {
             type: 'standard',
-            theme: 'filled_black',
+            theme: 'outline',
             size: 'large',
-            width: 350,
+            text: 'signin_with',
+            width: 380,
           });
-          // Auto-click the rendered button after a short delay
-          setTimeout(() => {
-            const btn = container.querySelector('[role="button"]') || container.querySelector('div[tabindex]');
-            if (btn) btn.click();
-          }, 200);
         }
       }
     });
