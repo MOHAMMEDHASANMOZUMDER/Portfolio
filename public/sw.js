@@ -1,7 +1,7 @@
 /**
  * Service Worker — Cache-first for app shell, network-first for API
  */
-const CACHE_NAME = 'fieldpulse-v4';
+const CACHE_NAME = 'fieldpulse-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

@@ -315,18 +315,14 @@ const LoginView = {
   // ─────────────────────────────────────────
   // Google OAuth
   // ─────────────────────────────────────────
+  _googleInitialized: false,
+
   initGoogleSignIn() {
     // Check if Google SDK is loaded
     if (typeof google === 'undefined' || !google.accounts) {
-      Toast.warning('Google Sign-In', 'Google Identity Services did not load. Check the authorized origin and network access.');
+      Toast.warning('Google Sign-In', 'Google Identity Services did not load. Check your network connection.');
       return;
     }
-
-    google.accounts.id.initialize({
-      client_id: window.GOOGLE_CLIENT_ID || '',
-      callback: (response) => this.handleGoogleCallback(response),
-      auto_select: false,
-    });
 
     // If client_id is not configured, show a message
     if (!window.GOOGLE_CLIENT_ID) {
@@ -334,7 +330,39 @@ const LoginView = {
       return;
     }
 
-    google.accounts.id.prompt();
+    // Only initialize once to avoid "called multiple times" warning
+    if (!this._googleInitialized) {
+      google.accounts.id.initialize({
+        client_id: window.GOOGLE_CLIENT_ID,
+        callback: (response) => this.handleGoogleCallback(response),
+        auto_select: false,
+        use_fedcm_for_prompt: false, // Disable FedCM — avoids 403 on localhost
+      });
+      this._googleInitialized = true;
+    }
+
+    // Use prompt() to show the Google popup
+    google.accounts.id.prompt((notification) => {
+      // If prompt was dismissed or not displayed, try rendering a button popup
+      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        // Fallback: render an invisible button and click it programmatically
+        const container = document.getElementById('googleBtnFallback');
+        if (container) {
+          container.innerHTML = '';
+          google.accounts.id.renderButton(container, {
+            type: 'standard',
+            theme: 'filled_black',
+            size: 'large',
+            width: 350,
+          });
+          // Auto-click the rendered button after a short delay
+          setTimeout(() => {
+            const btn = container.querySelector('[role="button"]') || container.querySelector('div[tabindex]');
+            if (btn) btn.click();
+          }, 200);
+        }
+      }
+    });
   },
 
   async handleGoogleCallback(response) {
